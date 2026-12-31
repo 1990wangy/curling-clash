@@ -84,8 +84,24 @@ for (let frame = 0; frame < 30000; frame++) {
   if (frame % 140 === 110) (windowHandlers["pointerup"] || []).forEach((fn) => fn({}));
 }
 
+// Exercise the new controls: spin strength keys, replay key, help toggle.
+const key = (k) => (windowHandlers["keydown"] || []).forEach((fn) => fn({ key: k, preventDefault() {} }));
+const keyUp = (k) => (windowHandlers["keyup"] || []).forEach((fn) => fn({ key: k }));
+for (const k of ["3", "1", "2", "q", "e", "p", "h", "h"]) { key(k); keyUp(k); }
+for (let frame = 0; frame < 240; frame++) {           // let any replay play out
+  now += 16.7;
+  const cb = rafCallback; rafCallback = null;
+  assert.ok(cb, "animation loop stays alive after replay/help keys");
+  cb(now);
+}
+
 const board = elements.get("scoreTable").innerHTML;
 assert.match(board, /Total/, "scoreboard rendered");
+assert.match(elements.get("tourneyPanel").innerHTML, /Pippa Lane/, "tournament bracket rendered");
+assert.match(elements.get("tourneyPanel").innerHTML, /Ingrid Halvorsen/, "champion in bracket");
+assert.match(elements.get("statsPanel").innerHTML, /In the house/, "live stats rendered");
+assert.match(elements.get("statsPanel").innerHTML, /Take-outs/, "take-out stat rendered");
+assert.match(elements.get("shotLine").innerHTML, /hammer/, "shot line rendered");
 const joined = [...seenStatuses].join(" | ");
 assert.match(joined, /Stone away|AI stone/, "stones were thrown");
 assert.match(joined, /Your throw|AI skip|score|Blank|wins|Champion|rematch/i,

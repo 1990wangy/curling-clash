@@ -19,8 +19,10 @@ const start = html.indexOf("/* ================= PURE LOGIC START");
 const end = html.indexOf("/* ================= PURE LOGIC END");
 assert.ok(start >= 0 && end > start, "pure logic markers present");
 const code = html.slice(html.indexOf("*/", start) + 2, end);
-const { SHEET, collideStones, scoreEnd, previewPath, requiredSpeed } =
-  new Function(code + "; return { SHEET, collideStones, scoreEnd, previewPath, requiredSpeed };")();
+const { SHEET, collideStones, scoreEnd, previewPath, requiredSpeed,
+        shotDistance, effectiveSpin, SPIN_STRENGTHS } =
+  new Function(code + "; return { SHEET, collideStones, scoreEnd, previewPath, requiredSpeed," +
+                      " shotDistance, effectiveSpin, SPIN_STRENGTHS };")();
 
 // --- collision: head-on take-out transfers momentum ---
 {
@@ -95,5 +97,25 @@ assert.equal(scoreEnd([at("red", 300), at("gold", -400)]).shotTeam, null,
   const hogged = previewPath(0, 240, 0);
   assert.ok(hogged.stop.x < SHEET.hogX, "minimum power fails to cross the hog line");
 }
+
+// --- spin strength: light < standard < heavy bend, direction flips sign ---
+{
+  assert.equal(effectiveSpin(1, "standard"), 1);
+  assert.ok(SPIN_STRENGTHS.light < SPIN_STRENGTHS.standard);
+  assert.ok(SPIN_STRENGTHS.heavy > SPIN_STRENGTHS.standard);
+  assert.equal(effectiveSpin(-1, "heavy"), -SPIN_STRENGTHS.heavy);
+  assert.equal(effectiveSpin(0, "heavy"), 0, "straight stays straight at any strength");
+  const bend = (name) =>
+    Math.abs(previewPath(0, 432, effectiveSpin(1, name)).stop.y - SHEET.centerY);
+  assert.ok(bend("light") < bend("standard"), "light spin bends less");
+  assert.ok(bend("heavy") > bend("standard") + 14,
+    `heavy spin bends much more (heavy=${bend("heavy").toFixed(0)} std=${bend("standard").toFixed(0)})`);
+  const heavyUp = previewPath(0, 432, effectiveSpin(-1, "heavy"));
+  assert.ok(heavyUp.stop.y < SHEET.centerY - 40, "heavy counter-clockwise curls hard up");
+}
+
+// --- shot distance (live stats / closest-to-button) ---
+assert.equal(shotDistance({ x: SHEET.houseX, y: SHEET.centerY }), 0);
+assert.ok(Math.abs(shotDistance({ x: SHEET.houseX + 30, y: SHEET.centerY + 40 }) - 50) < 1e-9);
 
 console.log("logic.test.mjs: all assertions passed");
